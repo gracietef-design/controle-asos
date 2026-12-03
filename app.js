@@ -27,6 +27,7 @@
   // =========================================================================
   // STORAGE (IndexedDB + localStorage fallback + Attachment Blob Store)
   // =========================================================================
+
   function openDb() {
     return new Promise((resolve, reject) => {
       if (!("indexedDB" in window)) {
@@ -64,6 +65,7 @@
     const mimeType =
       file.type ||
       (/\.pdf$/i.test(file.name) ? "application/pdf" : "application/octet-stream");
+
     const record = {
       id: "att_" + generateId(),
       fileName: file.name,
@@ -72,6 +74,7 @@
       data: buffer,
       uploadedAt: new Date().toISOString()
     };
+
     const db = await openDb();
     await new Promise((resolve, reject) => {
       const tx = db.transaction(ATTACHMENT_STORE, "readwrite");
@@ -79,6 +82,7 @@
       req.onsuccess = () => resolve();
       req.onerror = () => reject(req.error);
     });
+
     return {
       attachmentId: record.id,
       fileName: record.fileName,
@@ -262,6 +266,7 @@
   // =========================================================================
   // DATE & NORMALIZATION UTILITIES
   // =========================================================================
+
   function todayIso() {
     const now = new Date();
     const y = now.getFullYear();
@@ -346,6 +351,7 @@
   // =========================================================================
   // ASO STATUS ENGINE
   // =========================================================================
+
   function getMonthsForPeriodicity(periodicity) {
     return periodicity === "semestral" ? 6 : 12;
   }
@@ -430,6 +436,7 @@
   // =========================================================================
   // ANTI-DUPLICATION ENGINE
   // =========================================================================
+
   function findExistingEmployee({ nome, matricula, cpf }, excludeId = null) {
     const normCpf = normalizeCpf(cpf);
     const normMat = normalizeMatricula(matricula);
@@ -454,6 +461,7 @@
   // =========================================================================
   // TOASTS & NAVIGATION
   // =========================================================================
+
   function showToast(message, type = "info") {
     const container = document.getElementById("toastContainer");
     const toast = document.createElement("div");
@@ -473,7 +481,8 @@
     document.querySelectorAll(".view").forEach((sec) => {
       sec.classList.toggle("active", sec.id === `view-${viewName}`);
     });
-    document.getElementById("sidebar").classList.remove("open");
+    const sidebar = document.getElementById("sidebar");
+    if (sidebar) sidebar.classList.remove("open");
     renderAll();
   }
 
@@ -493,11 +502,13 @@
   // =========================================================================
   // RENDERING
   // =========================================================================
+
   function renderAll() {
     const today = new Date();
     document.getElementById("todayDisplay").textContent =
       "Hoje: " +
       today.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
+
     document.getElementById("sidebarUnitName").textContent = state.settings.unitName || "Unidade Operacional";
 
     const enriched = state.employees.map((emp) => ({
@@ -506,6 +517,7 @@
     }));
 
     const activeOnly = enriched.filter((x) => x.info.status !== "desligado");
+
     const counts = {
       all: enriched.length,
       vencido: activeOnly.filter((x) => x.info.status === "vencido").length,
@@ -558,7 +570,7 @@
           <div class="priority-main">
             <div class="priority-name">${escapeHtml(emp.nome)}</div>
             <div class="priority-meta">
-              ${escapeHtml(emp.setor || "Sem setor")} · ${emp.periodicidade === "semestral" ? "Semestral (6m)" : "Periódico (12m)"}
+              ${escapeHtml(emp.setor || "Sem UO")} · ${emp.periodicidade === "semestral" ? "Semestral (6m)" : "Periódico (12m)"}
               ${emp.matricula ? " · Mat. " + escapeHtml(emp.matricula) : ""}
             </div>
           </div>
@@ -575,6 +587,7 @@
       { key: "periodico", title: "Periódico (12 meses)" },
       { key: "semestral", title: "Semestral (6 meses)" }
     ];
+
     document.getElementById("periodicitySummary").innerHTML = periods
       .map((p) => {
         const list = activeOnly.filter((x) => (x.emp.periodicidade || "periodico") === p.key);
@@ -583,6 +596,7 @@
         const warn = list.filter((x) => x.info.status === "vencendo").length;
         const exp = list.filter((x) => x.info.status === "vencido").length;
         const pend = list.filter((x) => x.info.status === "pendente").length;
+
         return `
           <div class="period-box">
             <div class="period-box-top">
@@ -605,7 +619,7 @@
       })
       .join("");
 
-    // Sector breakdown
+    // Sector / UO breakdown
     const sectorMap = new Map();
     for (const { emp, info } of activeOnly) {
       const sec = emp.setor || "Não informado";
@@ -615,13 +629,14 @@
       if (info.status !== "em_dia") entry.attention++;
       if (info.status === "vencido") entry.vencido++;
     }
+
     const topSectors = Array.from(sectorMap.entries())
       .sort((a, b) => b[1].attention - a[1].attention || b[1].total - a[1].total)
       .slice(0, 6);
 
     const sectorEl = document.getElementById("sectorSummary");
     if (topSectors.length === 0) {
-      sectorEl.innerHTML = `<p class="card-subtitle">Sem setores cadastrados.</p>`;
+      sectorEl.innerHTML = `<p class="card-subtitle">Sem UOs cadastradas.</p>`;
     } else {
       sectorEl.innerHTML = topSectors
         .map(
@@ -650,6 +665,7 @@
       if (tableStatusFilter !== "all" && info.status !== tableStatusFilter) return false;
       if (period !== "all" && (emp.periodicidade || "periodico") !== period) return false;
       if (sector !== "all" && (emp.setor || "Não informado") !== sector) return false;
+
       if (search) {
         const hay = normalizeText(
           `${emp.nome} ${emp.matricula || ""} ${emp.cpf || ""} ${emp.setor || ""} ${emp.cargo || ""}`
@@ -718,10 +734,8 @@
               <div class="emp-cell-name">${escapeHtml(emp.nome)}</div>
               <div class="emp-cell-sub">${subParts.join(" · ") || "Sem matrícula/CPF"}</div>
             </td>
-            <td>
-              <div>${escapeHtml(emp.setor || "Não informado")}</div>
-              <div class="emp-cell-sub">${escapeHtml(emp.cargo || "—")}</div>
-            </td>
+            <td>${escapeHtml(emp.setor || "Não informado")}</td>
+            <td>${escapeHtml(emp.cargo || "—")}</td>
             <td><span class="badge ${periodClass}">${periodLabel}</span></td>
             <td>${emp.dataUltimoAso ? formatDateBr(emp.dataUltimoAso) : '<span class="emp-cell-sub">Não informado</span>'}</td>
             <td>
@@ -762,7 +776,7 @@
               ${emp.periodicidade === "semestral" ? "Semestral" : "Periódico"}
             </span>
           </div>
-          <div class="alert-item-meta">${escapeHtml(emp.setor || "Sem setor")} · ${escapeHtml(info.detail)}</div>
+          <div class="alert-item-meta">${escapeHtml(emp.setor || "Sem UO")} · ${escapeHtml(info.detail)}</div>
           ${info.dueDate ? `<div class="alert-item-meta">Vencimento: <strong>${formatDateBr(info.dueDate)}</strong></div>` : ""}
         </div>`
         )
@@ -799,11 +813,10 @@
     const sectors = Array.from(
       new Set(state.employees.map((e) => (e.setor || "").trim()).filter(Boolean))
     ).sort((a, b) => a.localeCompare(b, "pt-BR"));
-
     const select = document.getElementById("filterSector");
     const current = select.value;
     select.innerHTML =
-      `<option value="all">Todos os setores</option>` +
+      `<option value="all">Todas as UOs</option>` +
       sectors.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
     if (sectors.includes(current)) select.value = current;
 
@@ -815,6 +828,7 @@
   // =========================================================================
   // NEW EMPLOYEE MODAL (STRICT ANTI-DUPLICATION GUARD)
   // =========================================================================
+
   let matchedExistingEmployeeId = null;
 
   function checkNewEmployeeDuplicate() {
@@ -829,7 +843,7 @@
     if (match) {
       matchedExistingEmployeeId = match.employee.id;
       document.getElementById("duplicateBlockerText").textContent =
-        `${match.reason} Não é possível incluir novamente — clique abaixo para editar somente a aba já criada (${match.employee.nome} · ${match.employee.setor || "Sem setor"}).`;
+        `${match.reason} Não é possível incluir novamente — clique abaixo para editar somente a aba já criada (${match.employee.nome} · ${match.employee.setor || "Sem UO"}).`;
       banner.classList.remove("hidden");
       submitBtn.disabled = true;
     } else {
@@ -853,6 +867,7 @@
   // =========================================================================
   // EXISTING EMPLOYEE TABBED EDITOR ("EDITAR A ABA JÁ CRIADA")
   // =========================================================================
+
   function switchEmpModalTab(tabName) {
     document.querySelectorAll(".modal-tab").forEach((t) => {
       t.classList.toggle("active", t.dataset.empTab === tabName);
@@ -867,12 +882,12 @@
   function openEditEmployeeModal(empId, initialTab = "dados") {
     const emp = state.employees.find((e) => e.id === empId);
     if (!emp) return;
-
     const info = computeAsoInfo(emp);
+
     document.getElementById("editEmpId").value = emp.id;
     document.getElementById("editEmpTitle").textContent = emp.nome;
     document.getElementById("editEmpSubtitle").textContent =
-      [emp.matricula ? `Matrícula ${emp.matricula}` : null, emp.setor || "Sem setor", emp.cargo]
+      [emp.matricula ? `Matrícula ${emp.matricula}` : null, emp.setor || "Sem UO", emp.cargo]
         .filter(Boolean)
         .join(" · ");
 
@@ -915,6 +930,7 @@
     const history = Array.isArray(emp.historico) ? emp.historico : [];
     document.getElementById("editHistoryCount").textContent = history.length;
     const histEl = document.getElementById("editHistoryList");
+
     if (history.length === 0) {
       histEl.innerHTML = `<div class="empty-state"><p>Nenhum registro anterior no histórico deste funcionário.</p></div>`;
     } else {
@@ -1046,12 +1062,13 @@
   // =========================================================================
   // SHAREPOINT MESSY DATA IMPORT ENGINE
   // =========================================================================
+
   const IMPORT_FIELDS = [
     { key: "nome", label: "Nome do Funcionário *", required: true },
     { key: "nomeAlternativo", label: "Nome Alternativo (Contratado/Desligado)" },
     { key: "matricula", label: "Matrícula / RE" },
     { key: "cpf", label: "CPF" },
-    { key: "setor", label: "Setor / UO / Área" },
+    { key: "setor", label: "UO / Setor / Área" },
     { key: "cargo", label: "Cargo / Tipo de Empregado" },
     { key: "dataUltimoAso", label: "Data do Último ASO" },
     { key: "periodicidade", label: "Periodicidade (Periódico / Semestral)" },
@@ -1102,7 +1119,6 @@
   function autoMapColumns(headers) {
     const mapping = {};
     const usedCols = new Set();
-
     const cleanHeaders = headers.map((h) =>
       normalizeText(window.SharePointParser.decodeSharePointHexEntities(h))
     );
@@ -1154,13 +1170,12 @@
     }
 
     // Brazilian DD/MM/YYYY or DD-MM-YYYY or DD.MM.YYYY
-    const brMatch = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/.exec(str);
+    const brMatch = /^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})/.exec(str);
     if (brMatch) {
       let a = Number(brMatch[1]);
       let b = Number(brMatch[2]);
       let y = Number(brMatch[3]);
       if (y < 100) y += y >= 70 ? 1900 : 2000;
-      // Handle rare US MM/DD/YYYY when second number > 12
       let day = a;
       let month = b;
       if (b > 12 && a <= 12) {
@@ -1196,7 +1211,6 @@
         return window.SharePointParser.excelSerialToIsoDate(serial);
       }
     }
-
     return null;
   }
 
@@ -1280,6 +1294,7 @@
             `<option value="${idx}" ${importSession.mapping[field.key] === idx ? "selected" : ""}>${escapeHtml(h)}</option>`
         )
       ].join("");
+
       return `
         <div class="input-group">
           <label for="map_${field.key}">${escapeHtml(field.label)}</label>
@@ -1387,6 +1402,7 @@
       }
 
       const dbMatch = findExistingEmployee({ nome, matricula, cpf });
+
       const item = {
         lineNum,
         mergedLines: [],
@@ -1441,6 +1457,7 @@
         const badge = isExisting
           ? `<span class="badge danger">Já existe no sistema</span>`
           : `<span class="badge success">Novo cadastro</span>`;
+
         const actionCell = isExisting
           ? policy === "skip"
             ? `<button type="button" class="btn btn-secondary btn-sm" data-open-emp="${escapeHtml(item.existingEmployee.id)}">Editar Aba</button>`
@@ -1563,6 +1580,7 @@
   // =========================================================================
   // EXPORTS (CSV PT-BR / EXCEL-COMPATIBLE + JSON BACKUP)
   // =========================================================================
+
   function downloadBlob(content, fileName, mimeType) {
     const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
@@ -1584,7 +1602,7 @@
       "Nome",
       "Matrícula",
       "CPF",
-      "Setor",
+      "UO",
       "Cargo",
       "Periodicidade",
       "Último ASO",
@@ -1611,7 +1629,6 @@
       emp.statusFuncional || "ativo",
       emp.observacoes || ""
     ]);
-
     const csv = "\uFEFF" + [headers, ...rows].map((r) => r.map(escapeCsv).join(";")).join("\r\n");
     downloadBlob(csv, `${filePrefix}_${todayIso()}.csv`, "text/csv;charset=utf-8;");
     showToast("Relatório exportado! Abra diretamente no Excel.", "success");
@@ -1620,6 +1637,7 @@
   // =========================================================================
   // DEMO DATA
   // =========================================================================
+
   function shiftToday(daysOffset) {
     const d = new Date();
     d.setDate(d.getDate() + daysOffset);
@@ -1631,7 +1649,6 @@
       const ok = confirm("Já existem funcionários cadastrados. Deseja adicionar os dados de exemplo sem duplicar os existentes?");
       if (!ok) return;
     }
-
     const samples = [
       { nome: "Carlos Eduardo Mendes", matricula: "10042", cpf: "32165498700", setor: "Produção", cargo: "Operador de Caldeira", periodicidade: "semestral", dataUltimoAso: shiftToday(-205), situacaoAso: "realizado" },
       { nome: "Fernanda Oliveira Souza", matricula: "10089", cpf: "45612378911", setor: "Laboratório", cargo: "Técnica Química", periodicidade: "semestral", dataUltimoAso: shiftToday(-170), situacaoAso: "realizado" },
@@ -1642,7 +1659,6 @@
       { nome: "André Luiz Martins", matricula: "10310", cpf: "95175385266", setor: "Administrativo", cargo: "Assistente Administrativo", periodicidade: "periodico", dataUltimoAso: shiftToday(-120), situacaoAso: "realizado" },
       { nome: "Camila Santos Pereira", matricula: "10388", cpf: "75395145677", setor: "Laboratório", cargo: "Analista Ambiental", periodicidade: "semestral", dataUltimoAso: shiftToday(-60), situacaoAso: "realizado" }
     ];
-
     let added = 0;
     for (const s of samples) {
       if (findExistingEmployee(s)) continue;
@@ -1666,7 +1682,6 @@
       });
       added++;
     }
-
     await saveState();
     renderAll();
     showToast(`${added} funcionário(s) de exemplo carregado(s)!`, "success");
@@ -1675,15 +1690,21 @@
   // =========================================================================
   // EVENT WIRING
   // =========================================================================
+
   function bindEvents() {
     // Navigation
     document.querySelectorAll(".nav-item").forEach((btn) => {
       btn.addEventListener("click", () => switchView(btn.dataset.view));
     });
 
-    document.getElementById("mobileMenuBtn").addEventListener("click", () => {
-      document.getElementById("sidebar").classList.toggle("open");
-    });
+    // Safe check for mobileMenuBtn (since it was removed from HTML)
+    const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+    if (mobileMenuBtn) {
+      mobileMenuBtn.addEventListener("click", () => {
+        const sidebar = document.getElementById("sidebar");
+        if (sidebar) sidebar.classList.toggle("open");
+      });
+    }
 
     // Global Search -> syncs with table search and opens Employees view
     const globalSearch = document.getElementById("globalSearchInput");
@@ -1696,7 +1717,6 @@
         renderAll();
       }
     });
-
     tableSearch.addEventListener("input", (e) => {
       globalSearch.value = e.target.value;
       renderAll();
@@ -1718,6 +1738,7 @@
     // Cadastro manual removido: colaborador novo só entra pela planilha oficial do SharePoint.
     const elNovoFuncionario = document.getElementById("btnNewEmployee");
     if (elNovoFuncionario) elNovoFuncionario.remove();
+
     document.getElementById("btnQuickImport").addEventListener("click", () => switchView("import"));
     document.getElementById("btnSeeAllAlerts").addEventListener("click", () => switchView("alerts"));
     document.getElementById("btnLoadSharePointSeed").addEventListener("click", () => loadSharePointSeed({ silent: false }));
@@ -1738,6 +1759,7 @@
         renderAll();
       });
     });
+
     ["filterPeriodicity", "filterSector", "filterSort"].forEach((id) => {
       document.getElementById(id).addEventListener("change", renderAll);
     });
@@ -1750,12 +1772,14 @@
         await openAttachmentViewer(viewAttBtn.dataset.viewAtt, viewAttBtn.dataset.attOwner || "");
         return;
       }
+
       const dlAttBtn = e.target.closest("[data-dl-att]");
       if (dlAttBtn) {
         e.stopPropagation();
         await downloadAttachment(dlAttBtn.dataset.dlAtt);
         return;
       }
+
       const attachHistBtn = e.target.closest("[data-attach-history-emp]");
       if (attachHistBtn) {
         pendingHistoryAttach = {
@@ -1765,10 +1789,12 @@
         document.getElementById("historyAttachmentInput").click();
         return;
       }
+
       if (e.target.closest("#btnTriggerAttachCurrent")) {
         document.getElementById("editAttachmentInput").click();
         return;
       }
+
       if (e.target.closest("#btnRemoveCurrentAttachment")) {
         const empId = document.getElementById("editEmpId").value;
         const emp = state.employees.find((x) => x.id === empId);
@@ -1790,6 +1816,7 @@
       if (target) {
         openEditEmployeeModal(target.dataset.openEmp);
       }
+
       const closeBtn = e.target.closest("[data-close-modal]");
       if (closeBtn) {
         closeModal(closeBtn.dataset.closeModal);
@@ -2008,6 +2035,7 @@
         attachmentId: attMeta ? attMeta.attachmentId : undefined,
         attachmentName: attMeta ? attMeta.fileName : undefined
       });
+
       emp.periodicidade = tipo;
       emp.dataUltimoAso = data;
       emp.situacaoAso = "realizado";
@@ -2026,6 +2054,7 @@
       const emp = state.employees.find((x) => x.id === id);
       if (!emp) return;
       if (!confirm(`Tem certeza que deseja excluir permanentemente ${emp.nome}?`)) return;
+
       if (emp.anexoAtual && emp.anexoAtual.attachmentId) {
         await deleteAttachmentRecord(emp.anexoAtual.attachmentId);
       }
@@ -2042,12 +2071,10 @@
     // SharePoint Import events
     const dropzone = document.getElementById("importDropzone");
     const fileInput = document.getElementById("importFileInput");
-
     document.getElementById("btnSelectFile").addEventListener("click", () => fileInput.click());
     dropzone.addEventListener("click", (e) => {
       if (e.target.id !== "btnSelectFile") fileInput.click();
     });
-
     dropzone.addEventListener("dragover", (e) => {
       e.preventDefault();
       dropzone.classList.add("dragover");
@@ -2082,12 +2109,14 @@
     document.getElementById("sheetSelector").addEventListener("change", (e) => {
       prepareMappingForSheet(parseInt(e.target.value, 10));
     });
+
     document.getElementById("btnResetImport").addEventListener("click", resetImportWizard);
     document.getElementById("btnAnalyzeImport").addEventListener("click", analyzeImportRows);
     document.getElementById("btnBackToMapping").addEventListener("click", () => {
       document.getElementById("importStepReview").classList.add("hidden");
       document.getElementById("importStepMapping").classList.remove("hidden");
     });
+
     document.getElementById("existingPolicySelect").addEventListener("change", renderImportReview);
     document.getElementById("btnCancelImport").addEventListener("click", resetImportWizard);
     document.getElementById("btnConfirmImport").addEventListener("click", commitImport);
@@ -2098,15 +2127,18 @@
       const urgent = enriched.filter((x) => ["vencido", "vencendo", "pendente"].includes(x.info.status));
       exportCsvReport(urgent.length ? urgent : enriched, "relatorio_asos_pendencias");
     });
+
     document.getElementById("btnExportAlertsOnly").addEventListener("click", () => {
       const enriched = state.employees.map((emp) => ({ emp, info: computeAsoInfo(emp) }));
       const urgent = enriched.filter((x) => ["vencido", "vencendo", "pendente"].includes(x.info.status));
       exportCsvReport(urgent, "asos_vencidos_vencendo_pendentes");
     });
+
     document.getElementById("btnExportFiltered").addEventListener("click", () => {
       const enriched = state.employees.map((emp) => ({ emp, info: computeAsoInfo(emp) }));
       exportCsvReport(getFilteredEmployees(enriched), "lista_funcionarios_aso");
     });
+
     document.getElementById("btnPrintAlerts").addEventListener("click", () => window.print());
 
     // Settings & Backup
@@ -2169,6 +2201,7 @@
   // =========================================================================
   // BOOTSTRAP
   // =========================================================================
+
   async function loadSharePointSeed({ silent = false } = {}) {
     if (!window.SHAREPOINT_SEED_CSV || !window.SharePointParser) {
       if (!silent) showToast("Arquivo de carga SharePoint não encontrado.", "error");
@@ -2191,6 +2224,7 @@
     dataRows.forEach((row) => {
       const nome = getCell(row, "nome") || getCell(row, "nomeAlternativo");
       if (!nome) return;
+
       const setor = getCell(row, "setor") || "Não informado";
       const cargo = getCell(row, "cargo");
       const rawPeriod = getCell(row, "periodicidade");
@@ -2259,6 +2293,7 @@
 
     let created = 0;
     let skipped = 0;
+
     for (const c of candidates) {
       if (findExistingEmployee(c)) {
         skipped++;
@@ -2302,13 +2337,14 @@
     }
   }
 
-
   // =========================================================================
   // SINCRONIA ENTRE APARELHOS (Firebase Realtime Database — nó bavgru_aso)
   // Grava apenas em bavgru_aso/, nunca em bavgru/ (dados do app de EPI).
   // =========================================================================
+
   const NUVEM_URL = "https://ssma-bavgru-default-rtdb.firebaseio.com/bavgru_aso";
   const NUVEM_ON = true;
+
   let estadoNuvem = { fase: "inicial", ultima: null };
   let timerNuvem = null;
   let nuvemPronta = false;
@@ -2322,13 +2358,16 @@
     delete copia.atualizadoEm;
     return JSON.stringify(copia);
   }
+
   function quandoEmp(emp) {
     const t = Date.parse((emp && emp.atualizadoEm) || "");
     return isNaN(t) ? 0 : t;
   }
+
   function chaveDoNome(nome) {
     return String(normalizeText(nome || "")).trim().replace(/[^a-z0-9]+/g, "_").slice(0, 120);
   }
+
   function chavesLocais() {
     const contagem = new Map();
     const mapa = new Map();
@@ -2342,6 +2381,7 @@
     });
     return mapa;
   }
+
   function marcarAlterados() {
     if (!carimbarAtivo || !state || !Array.isArray(state.employees)) return;
     const agora = new Date().toISOString();
@@ -2357,16 +2397,19 @@
       if (!atuais.has(k)) snapshot.delete(k);
     });
   }
+
   function prepararSnapshot() {
     snapshot = new Map();
     chavesLocais().forEach((emp, k) => snapshot.set(k, digitalEmp(emp)));
   }
+
   function pintarNuvem() {
     const txt = document.getElementById("syncTxt");
     const dot = document.getElementById("syncDot");
     const pill = document.getElementById("syncPill");
     const info = document.getElementById("syncInfo");
     if (!txt || !dot || !pill) return;
+
     const mapa = {
       ok: ["Sincronizado", "#008542", "#E6F3EC", "#0B5D33"],
       enviando: ["Sincronizando…", "#C99A00", "#FFF6DA", "#7A5B00"],
@@ -2379,20 +2422,24 @@
     dot.style.background = m[1];
     pill.style.background = m[2];
     pill.style.color = m[3];
+
     if (info) {
       info.textContent = estadoNuvem.ultima
         ? "Última sincronia: " + new Date(estadoNuvem.ultima).toLocaleString("pt-BR")
         : "Ainda não sincronizou neste aparelho.";
     }
   }
+
   function aplicarRemotoNuvem(dados) {
     const remotos = dados && dados.funcionarios && typeof dados.funcionarios === "object" ? dados.funcionarios : {};
     const removidosRemotos = dados && dados.removidos && typeof dados.removidos === "object" ? dados.removidos : {};
     const removidos = Object.assign({}, removidosRemotos, state.removidos || {});
+
     const atuais = chavesLocais();
     const porNome = new Map();
     const chaveDe = new Map();
     atuais.forEach((emp, k) => { porNome.set(k, emp); chaveDe.set(emp, k); });
+
     let mudou = false;
 
     Object.keys(remotos).forEach((k) => {
@@ -2422,6 +2469,7 @@
     if (mudou) persistirLocalSemNuvem();
     return mudou;
   }
+
   async function persistirLocalSemNuvem() {
     try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch {}
     try {
@@ -2434,6 +2482,7 @@
       });
     } catch {}
   }
+
   async function carregarNuvem() {
     if (!NUVEM_ON || puxandoNuvem) return false;
     puxandoNuvem = true;
@@ -2442,8 +2491,10 @@
       if (!resp.ok) throw new Error("HTTP " + resp.status);
       const dados = await resp.json();
       const remotos = dados && dados.funcionarios && typeof dados.funcionarios === "object" ? dados.funcionarios : {};
+
       let mudou = false;
       if (dados && typeof dados === "object") mudou = aplicarRemotoNuvem(dados);
+
       snapshot = new Map();
       enviados = new Map();
       chavesLocais().forEach((emp, k) => {
@@ -2452,6 +2503,7 @@
         const remoto = remotos[k];
         if (remoto && digitalEmp(remoto) === d) enviados.set(k, d);
       });
+
       estadoNuvem.fase = "ok";
       estadoNuvem.ultima = new Date().toISOString();
       nuvemPronta = true;
@@ -2467,11 +2519,13 @@
       puxandoNuvem = false;
     }
   }
+
   function agendarEnvioNuvem() {
     if (!NUVEM_ON || !nuvemPronta) return;
     clearTimeout(timerNuvem);
     timerNuvem = setTimeout(() => { enviarNuvem(); }, 1200);
   }
+
   async function enviarNuvem() {
     if (!NUVEM_ON || !nuvemPronta) return;
     if (navigator.onLine === false) {
@@ -2485,6 +2539,7 @@
       const d = digitalEmp(emp);
       if (enviados.get(k) !== d) lote[k] = emp;
     });
+
     const agora = new Date().toISOString();
     const apagados = {};
     Array.from(enviados.keys()).forEach((k) => {
@@ -2493,9 +2548,12 @@
         apagados[k] = state.removidos[k];
       }
     });
+
     if (!Object.keys(lote).length && !Object.keys(apagados).length) return;
+
     estadoNuvem.fase = "enviando";
     pintarNuvem();
+
     try {
       if (Object.keys(lote).length) {
         const r1 = await fetch(NUVEM_URL + "/funcionarios.json", {
@@ -2535,12 +2593,15 @@
     await carregarNuvem();
     bindEvents();
     renderAll();
+
     setTimeout(() => enviarNuvem(), 600);
+
     window.addEventListener("online", () => { carregarNuvem(); });
     window.addEventListener("offline", () => { estadoNuvem.fase = "local"; pintarNuvem(); });
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") carregarNuvem();
     });
+
     const btnSync = document.getElementById("btnSyncNow");
     if (btnSync) {
       btnSync.addEventListener("click", async () => {
@@ -2553,6 +2614,7 @@
         );
       });
     }
+
     pintarNuvem();
 
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
