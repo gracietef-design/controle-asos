@@ -20,9 +20,9 @@
   let state = structuredClone(DEFAULT_STATE);
   let activeView = "dashboard";
   let tableStatusFilter = "all";
-  let importSession = null; // { fileName, sheets, selectedSheetIdx, headerRowIdx, mapping, analysis }
+  let importSession = null;
   let activeViewerUrl = null;
-  let pendingHistoryAttach = null; // { empId, histIdx }
+  let pendingHistoryAttach = null;
 
   // =========================================================================
   // STORAGE (IndexedDB + localStorage fallback + Attachment Blob Store)
@@ -245,7 +245,6 @@
     agendarEnvioNuvem();
   }
 
-  // Higieniza registros onde "Semestral" ou "Periódico" tenha caído no campo Cargo por engano
   function sanitizeEmployeeRecord(emp) {
     if (!emp || typeof emp !== "object") return emp;
     const rawCargo = String(emp.cargo || "").trim();
@@ -356,7 +355,6 @@
       .replace(/'/g, "&#39;");
   }
 
-  // Detecta se um texto é apenas indicação de periodicidade (e não um cargo real)
   function isPeriodicityOnlyString(raw) {
     const n = normalizeText(raw);
     if (!n) return false;
@@ -560,6 +558,7 @@
     renderAlertsView(activeOnly);
     renderSettingsView();
     updateSectorOptions();
+    updateAiAssistant(enriched, activeOnly, counts);
   }
 
   function renderDashboard(enriched, activeOnly, counts) {
@@ -576,7 +575,6 @@
     const conformPct = activeOnly.length > 0 ? Math.round((counts.em_dia / activeOnly.length) * 100) : 0;
     document.getElementById("kpiEmDiaMeta").textContent = `${conformPct}% dos ativos em conformidade`;
 
-    // Priority list
     const urgent = activeOnly
       .filter((x) => x.info.status === "vencido" || x.info.status === "vencendo" || x.info.status === "pendente")
       .sort((a, b) => a.info.urgencyScore - b.info.urgencyScore)
@@ -607,7 +605,6 @@
         .join("");
     }
 
-    // Periodicity summary
     const periods = [
       { key: "periodico", title: "Periódico (12 meses)" },
       { key: "semestral", title: "Semestral (6 meses)" }
@@ -644,7 +641,6 @@
       })
       .join("");
 
-    // UO breakdown
     const sectorMap = new Map();
     for (const { emp, info } of activeOnly) {
       const sec = emp.setor || "Não informado";
@@ -948,7 +944,6 @@
 
     renderEditAttachmentPanel(emp);
 
-    // Renew tab defaults
     document.getElementById("renewTipo").value = emp.periodicidade || "periodico";
     document.getElementById("renewData").value = todayIso();
     document.getElementById("renewResultado").value = "Apto";
@@ -956,7 +951,6 @@
     document.getElementById("renewAttachmentFile").value = "";
     document.getElementById("renewObs").value = "";
 
-    // History tab
     const history = Array.isArray(emp.historico) ? emp.historico : [];
     document.getElementById("editHistoryCount").textContent = history.length;
     const histEl = document.getElementById("editHistoryList");
@@ -1107,8 +1101,6 @@
     { key: "observacoes", label: "Observações / Clínica" }
   ];
 
-  // "tipo de empregado" na planilha do SharePoint frequentemente guarda Semestral/Periódico,
-  // por isso fica mapeado em periodicidade, deixando "cargo" apenas para função real.
   const HEADER_SYNONYMS = {
     nome: ["empregados", "empregado", "nome completo", "colaborador", "funcionario", "servidor", "trabalhador", "title", "nome"],
     nomeAlternativo: ["nome do contratado/desligado", "nome do contratado", "contratado/desligado", "desligado"],
@@ -1369,7 +1361,6 @@
       let cargo = getCell(row, "cargo");
       let rawPeriod = getCell(row, "periodicidade");
 
-      // Se o campo cargo veio preenchido com "Semestral" ou "Periódico", move para periodicidade
       if (isPeriodicityOnlyString(cargo)) {
         if (!rawPeriod) rawPeriod = cargo;
         cargo = "";
@@ -1721,11 +1712,258 @@
   }
 
   // =========================================================================
+  // ROBÔ ASSISTENTE DE IA — MONITORAMENTO DE ASOS
+  // =========================================================================
+
+  let aiTeaserDismissed = false;
+  let aiInitializedGreeting = false;
+
+  function getAiContext() {
+    const enriched = state.employees.map((emp) => ({
+      emp: sanitizeEmployeeRecord(emp),
+      info: computeAsoInfo(emp)
+    }));
+    const activeOnly = enriched.filter((x) => x.info.status !== "desligado");
+    const vencidos = activeOnly.filter((x) => x.info.status === "vencido").sort((a, b) => a.info.urgencyScore - b.info.urgencyScore);
+    const vencendo = activeOnly.filter((x) => x.info.status === "vencendo").sort((a, b) => a.info.urgencyScore - b.info.urgencyScore);
+    const pendentes = activeOnly.filter((x) => x.info.status === "pendente");
+    const emDia = activeOnly.filter((x) => x.info.status === "em_dia");
+    return { enriched, activeOnly, vencidos, vencendo, pendentes, emDia };
+  }
+
+  function updateAiAssistant(enriched, activeOnly, counts) {
+    const badge = document.getElementById("aiBotBadge");
+    const teaser = document.getElementById("aiBotTeaser");
+    const teaserText = document.getElementById("aiBotTeaserText");
+    if (!badge || !teaser || !teaserText) return;
+
+    const totalAlertas = counts.vencido + counts.vencendo + counts.pendente;
+    if (totalAlertas > 0) {
+      badge.textContent = totalAlertas;
+      badge.classList.remove("hidden");
+    } else {
+      badge.classList.add("hidden");
+    }
+
+    if (!aiTeaserDismissed && activeOnly.length > 0) {
+      if (counts.vencido > 0 || counts.vencendo > 0) {
+        teaserText.innerHTML = `
+          <strong>🤖 Alerta do Assistente IA:</strong><br>
+          Identifiquei <strong>${counts.vencido} ASO(s) vencido(s)</strong> e <strong>${counts.vencendo} vencendo em breve</strong>. Clique para ver a relação!
+        `;
+        teaser.classList.remove("hidden");
+      } else if (counts.pendente > 0) {
+        teaserText.innerHTML = `
+          <strong>🤖 Assistente IA:</strong><br>
+          Temos <strong>${counts.pendente} funcionário(s)</strong> com ASO pendente. Clique para revisar.
+        `;
+        teaser.classList.remove("hidden");
+      } else {
+        teaser.classList.add("hidden");
+      }
+    }
+
+    if (!aiInitializedGreeting && activeOnly.length > 0) {
+      aiInitializedGreeting = true;
+      const msgContainer = document.getElementById("aiBotMessages");
+      if (msgContainer && msgContainer.children.length === 0) {
+        appendAiMessage(generateAiReply("resumo"), "bot");
+      }
+    }
+  }
+
+  function appendAiMessage(htmlOrText, sender = "bot") {
+    const container = document.getElementById("aiBotMessages");
+    if (!container) return;
+    const div = document.createElement("div");
+    div.className = `ai-msg ${sender}`;
+    if (sender === "user") {
+      div.textContent = htmlOrText;
+    } else {
+      div.innerHTML = htmlOrText;
+    }
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+  }
+
+  function generateAiReply(query) {
+    const q = normalizeText(query);
+    const { activeOnly, vencidos, vencendo, pendentes, emDia } = getAiContext();
+
+    if (activeOnly.length === 0) {
+      return `Ainda não há funcionários ativos carregados. Clique em <strong>Subir SharePoint</strong> ou <strong>+ Novo Funcionário</strong> para eu começar a monitorar os ASOs!`;
+    }
+
+    if (q === "vencidos" || q.includes("vencido")) {
+      if (vencidos.length === 0) {
+        return `✅ Excelente notícia, Graci! Não há <strong>nenhum ASO vencido</strong> no momento.`;
+      }
+      const top = vencidos.slice(0, 6).map(({ emp, info }) =>
+        `• <strong>${escapeHtml(emp.nome)}</strong> (${escapeHtml(emp.setor || "Sem UO")}) — <span style="color:#dc2626">${escapeHtml(info.detail)}</span> <button class="ai-msg-link" data-open-emp="${escapeHtml(emp.id)}">[Abrir ficha]</button>`
+      ).join("<br>");
+      const more = vencidos.length > 6 ? `<br><em>...e mais ${vencidos.length - 6} colaborador(es).</em>` : "";
+      return `🔴 Atenção! Encontrei <strong>${vencidos.length} ASO(s) VENCIDO(S)</strong>:<br><br>${top}${more}`;
+    }
+
+    if (q === "vencendo" || q.includes("vencendo") || q.includes("proximo") || q.includes("prazo") || q.includes("30 dias")) {
+      if (vencendo.length === 0) {
+        return `🟢 Nenhum ASO vence nos próximos ${state.settings.warningDays} dias.`;
+      }
+      const top = vencendo.slice(0, 6).map(({ emp, info }) =>
+        `• <strong>${escapeHtml(emp.nome)}</strong> (${escapeHtml(emp.setor || "Sem UO")}) — Vence em <strong>${formatDateBr(info.dueDate)}</strong> (${escapeHtml(info.detail)}) <button class="ai-msg-link" data-open-emp="${escapeHtml(emp.id)}">[Abrir]</button>`
+      ).join("<br>");
+      return `🟡 Temos <strong>${vencendo.length} ASO(s) vencendo nos próximos ${state.settings.warningDays} dias</strong>:<br><br>${top}`;
+    }
+
+    if (q === "pendentes" || q.includes("pendente") || q.includes("sem data") || q.includes("agendado")) {
+      if (pendentes.length === 0) {
+        return `✅ Não há funcionários com ASO pendente ou sem data.`;
+      }
+      const top = pendentes.slice(0, 6).map(({ emp, info }) =>
+        `• <strong>${escapeHtml(emp.nome)}</strong> (${escapeHtml(emp.setor || "Sem UO")}) — ${escapeHtml(info.detail)} <button class="ai-msg-link" data-open-emp="${escapeHtml(emp.id)}">[Regularizar]</button>`
+      ).join("<br>");
+      return `⏳ Temos <strong>${pendentes.length} funcionário(s) pendente(s)</strong>:<br><br>${top}`;
+    }
+
+    if (q === "uo" || q.includes("uo") || q.includes("setor") || q.includes("unidade")) {
+      const map = new Map();
+      activeOnly.forEach(({ emp, info }) => {
+        const uo = emp.setor || "Não informado";
+        if (!map.has(uo)) map.set(uo, { vencido: 0, vencendo: 0, pendente: 0, total: 0 });
+        const d = map.get(uo);
+        d.total++;
+        if (info.status === "vencido") d.vencido++;
+        if (info.status === "vencendo") d.vencendo++;
+        if (info.status === "pendente") d.pendente++;
+      });
+      const rows = Array.from(map.entries())
+        .map(([uo, d]) => ({ uo, ...d, crit: d.vencido + d.vencendo + d.pendente }))
+        .sort((a, b) => b.crit - a.crit);
+      const text = rows.slice(0, 6).map((r) =>
+        `• <strong>${escapeHtml(r.uo)}</strong>: ${r.vencido} vencido(s), ${r.vencendo} vencendo, ${r.pendente} pendente(s) <em>(Total: ${r.total})</em>`
+      ).join("<br>");
+      return `🏢 <strong>Situação por UO (Unidade Operacional):</strong><br><br>${text}`;
+    }
+
+    if (q === "resumo" || q.includes("resumo") || q.includes("situacao") || q.includes("status") || q.includes("bom dia") || q.includes("ola") || q.includes("oi")) {
+      const pct = Math.round((emDia.length / activeOnly.length) * 100);
+      return `
+        👋 Olá, Graci! Aqui está o <strong>Boletim de ASOs (${escapeHtml(state.settings.unitName)})</strong>:<br><br>
+        🔴 <strong>${vencidos.length}</strong> Vencido(s)<br>
+        🟡 <strong>${vencendo.length}</strong> Vencendo (próx. ${state.settings.warningDays} dias)<br>
+        ⏳ <strong>${pendentes.length}</strong> Pendente(s)<br>
+        🟢 <strong>${emDia.length}</strong> Em dia (<strong>${pct}%</strong> de conformidade)<br><br>
+        ${vencidos.length > 0 ? `⚠️ <strong>Prioridade imediata:</strong> regularizar os ${vencidos.length} exame(s) vencido(s).` : `✅ Nenhum exame vencido no momento!`}
+      `;
+    }
+
+    const matches = activeOnly.filter(({ emp }) =>
+      normalizeText(emp.nome).includes(q) ||
+      normalizeText(emp.setor || "").includes(q) ||
+      normalizeText(emp.cargo || "").includes(q)
+    );
+
+    if (matches.length > 0) {
+      return matches.slice(0, 4).map(({ emp, info }) => `
+        👤 <strong>${escapeHtml(emp.nome)}</strong><br>
+        • <strong>UO:</strong> ${escapeHtml(emp.setor || "—")} | <strong>Cargo:</strong> ${escapeHtml(emp.cargo || "Não informado")}<br>
+        • <strong>Periodicidade:</strong> ${emp.periodicidade === "semestral" ? "Semestral (6m)" : "Periódico (12m)"}<br>
+        • <strong>Último ASO:</strong> ${emp.dataUltimoAso ? formatDateBr(emp.dataUltimoAso) : "—"} | <strong>Vencimento:</strong> ${info.dueDate ? formatDateBr(info.dueDate) : "—"}<br>
+        • <strong>Status:</strong> <strong>${escapeHtml(info.label)}</strong> (${escapeHtml(info.detail)})<br>
+        <button class="ai-msg-link" data-open-emp="${escapeHtml(emp.id)}">👉 Abrir Ficha deste Colaborador</button>
+      `).join("<hr style='border:none;border-top:1px solid #e2e8f0;margin:8px 0'>");
+    }
+
+    return `Não encontrei nenhum funcionário com "<strong>${escapeHtml(query)}</strong>". Você pode clicar nos botões rápidos abaixo ou digitar o nome de um colaborador, UO ou cargo!`;
+  }
+
+  function speakAiSummary() {
+    if (!("speechSynthesis" in window)) {
+      showToast("Seu navegador não suporta leitura por voz.", "warning");
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const { activeOnly, vencidos, vencendo, pendentes, emDia } = getAiContext();
+    const texto = activeOnly.length === 0
+      ? "Olá Graci! Ainda não há funcionários cadastrados para monitorar os ASOs."
+      : `Olá Graci! Resumo de controle de ASOs da unidade. Temos ${activeOnly.length} colaboradores ativos. No momento, são ${vencidos.length} exames vencidos, ${vencendo.length} vencendo nos próximos dias, ${pendentes.length} pendentes e ${emDia.length} em dia.`;
+
+    const utter = new SpeechSynthesisUtterance(texto);
+    utter.lang = "pt-BR";
+    utter.rate = 1.05;
+    window.speechSynthesis.speak(utter);
+  }
+
+  function bindAiAssistantEvents() {
+    const fab = document.getElementById("aiBotFab");
+    const panel = document.getElementById("aiBotPanel");
+    const closeBtn = document.getElementById("aiBotCloseBtn");
+    const speakBtn = document.getElementById("aiBotSpeakBtn");
+    const teaser = document.getElementById("aiBotTeaser");
+    const teaserClose = document.getElementById("aiBotTeaserClose");
+    const form = document.getElementById("aiBotForm");
+    const input = document.getElementById("aiBotInput");
+
+    if (!fab || !panel) return;
+
+    const togglePanel = () => {
+      const isHidden = panel.classList.toggle("hidden");
+      if (!isHidden) {
+        teaser.classList.add("hidden");
+        aiTeaserDismissed = true;
+        const msgContainer = document.getElementById("aiBotMessages");
+        if (msgContainer && msgContainer.children.length === 0) {
+          appendAiMessage(generateAiReply("resumo"), "bot");
+        }
+        setTimeout(() => input && input.focus(), 80);
+      }
+    };
+
+    fab.addEventListener("click", togglePanel);
+    if (closeBtn) closeBtn.addEventListener("click", () => panel.classList.add("hidden"));
+    if (speakBtn) speakBtn.addEventListener("click", speakAiSummary);
+
+    if (teaser) {
+      teaser.addEventListener("click", (e) => {
+        if (e.target.id === "aiBotTeaserClose") return;
+        panel.classList.remove("hidden");
+        teaser.classList.add("hidden");
+        aiTeaserDismissed = true;
+      });
+    }
+    if (teaserClose) {
+      teaserClose.addEventListener("click", (e) => {
+        e.stopPropagation();
+        teaser.classList.add("hidden");
+        aiTeaserDismissed = true;
+      });
+    }
+
+    document.querySelectorAll("[data-ai-ask]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const ask = chip.dataset.aiAsk;
+        appendAiMessage(chip.textContent, "user");
+        appendAiMessage(generateAiReply(ask), "bot");
+      });
+    });
+
+    if (form) {
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const text = input.value.trim();
+        if (!text) return;
+        input.value = "";
+        appendAiMessage(text, "user");
+        appendAiMessage(generateAiReply(text), "bot");
+      });
+    }
+  }
+
+  // =========================================================================
   // EVENT WIRING
   // =========================================================================
 
   function bindEvents() {
-    // Navigation
     document.querySelectorAll(".nav-item").forEach((btn) => {
       btn.addEventListener("click", () => switchView(btn.dataset.view));
     });
@@ -1738,7 +1976,6 @@
       });
     }
 
-    // Global Search -> syncs with table search and opens Employees view
     const globalSearch = document.getElementById("globalSearchInput");
     const tableSearch = document.getElementById("tableSearchInput");
     globalSearch.addEventListener("input", (e) => {
@@ -1766,7 +2003,6 @@
       }
     });
 
-    // Botões de "+ Novo Funcionário" (Topbar, Painel e Aba Funcionários)
     ["btnNewEmployee", "btnTopNewEmployee", "btnDashNewEmployee"].forEach((id) => {
       const btn = document.getElementById(id);
       if (btn) btn.addEventListener("click", openNewEmployeeModal);
@@ -1777,7 +2013,6 @@
     document.getElementById("btnLoadSharePointSeed").addEventListener("click", () => loadSharePointSeed({ silent: false }));
     document.getElementById("btnLoadDemoData").addEventListener("click", loadDemoData);
 
-    // KPI Cards click -> filter Employees view
     document.querySelectorAll("[data-kpi-filter]").forEach((card) => {
       card.addEventListener("click", () => {
         tableStatusFilter = card.dataset.kpiFilter;
@@ -1785,7 +2020,6 @@
       });
     });
 
-    // Table filters
     document.querySelectorAll("#statusFilterTabs .tab-chip").forEach((chip) => {
       chip.addEventListener("click", () => {
         tableStatusFilter = chip.dataset.status;
@@ -1797,7 +2031,6 @@
       document.getElementById(id).addEventListener("change", renderAll);
     });
 
-    // Delegate clicks (employee modal, attachments, close modal)
     document.addEventListener("click", async (e) => {
       const viewAttBtn = e.target.closest("[data-view-att]");
       if (viewAttBtn) {
@@ -1856,7 +2089,6 @@
       }
     });
 
-    // Current ASO attachment file upload inside Edit Tab
     document.getElementById("editAttachmentInput").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       e.target.value = "";
@@ -1880,7 +2112,6 @@
       }
     });
 
-    // Historical ASO attachment upload
     document.getElementById("historyAttachmentInput").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       e.target.value = "";
@@ -1904,7 +2135,6 @@
       }
     });
 
-    // New Employee Modal events & anti-duplication listeners
     ["newNome", "newMatricula", "newCpf"].forEach((id) => {
       document.getElementById(id).addEventListener("input", checkNewEmployeeDuplicate);
     });
@@ -1989,7 +2219,6 @@
       showToast(`Funcionário ${nome} cadastrado com sucesso!`, "success");
     });
 
-    // Edit Employee Tabs
     document.querySelectorAll(".modal-tab").forEach((tab) => {
       tab.addEventListener("click", () => switchEmpModalTab(tab.dataset.empTab));
     });
@@ -2101,7 +2330,6 @@
       showToast("Funcionário removido do sistema.", "info");
     });
 
-    // SharePoint Import events
     const dropzone = document.getElementById("importDropzone");
     const fileInput = document.getElementById("importFileInput");
     document.getElementById("btnSelectFile").addEventListener("click", () => fileInput.click());
@@ -2154,7 +2382,6 @@
     document.getElementById("btnCancelImport").addEventListener("click", resetImportWizard);
     document.getElementById("btnConfirmImport").addEventListener("click", commitImport);
 
-    // Exports & Print
     document.getElementById("btnExportUrgent").addEventListener("click", () => {
       const enriched = state.employees.map((emp) => ({ emp, info: computeAsoInfo(emp) }));
       const urgent = enriched.filter((x) => ["vencido", "vencendo", "pendente"].includes(x.info.status));
@@ -2174,7 +2401,6 @@
 
     document.getElementById("btnPrintAlerts").addEventListener("click", () => window.print());
 
-    // Settings & Backup
     document.getElementById("settingsForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       state.settings.unitName = document.getElementById("settingUnitName").value.trim() || "Unidade Operacional";
@@ -2220,6 +2446,8 @@
       renderAll();
       showToast("Todos os dados foram removidos.", "info");
     });
+
+    bindAiAssistantEvents();
   }
 
   async function handleImportFile(file) {
@@ -2379,7 +2607,6 @@
 
   // =========================================================================
   // SINCRONIA ENTRE APARELHOS (Firebase Realtime Database — nó bavgru_aso)
-  // Grava apenas em bavgru_aso/, nunca em bavgru/ (dados do app de EPI).
   // =========================================================================
 
   const NUVEM_URL = "https://ssma-bavgru-default-rtdb.firebaseio.com/bavgru_aso";
