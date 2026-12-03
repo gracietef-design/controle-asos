@@ -30,34 +30,38 @@
         </div>
         <div class="vibra-top-actions">
           <span class="vibra-date-chip" id="todayDisplay"></span>
-          <button class="btn btn-vibra-yellow" id="btnQuickImport">
+          <button class="btn btn-primary btn-sm" id="btnTopNewEmployee" type="button">
+            + Novo Funcionário
+          </button>
+          <button class="btn btn-vibra-yellow" id="btnQuickImport" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             <span>Subir SharePoint</span>
           </button>
         </div>
       </div>
+
       <!-- Vibra Pill Navigation Strip -->
       <nav class="vibra-nav-strip" id="sidebar" aria-label="Menu principal">
         <div class="vibra-nav-pills">
-          <button class="nav-item active" data-view="dashboard">
+          <button class="nav-item active" data-view="dashboard" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
             <span>Painel Geral</span>
           </button>
-          <button class="nav-item" data-view="employees">
+          <button class="nav-item" data-view="employees" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             <span>Funcionários &amp; ASOs</span>
             <span class="nav-badge" id="navTotalBadge">0</span>
           </button>
-          <button class="nav-item nav-alerts-pill" data-view="alerts">
+          <button class="nav-item nav-alerts-pill" data-view="alerts" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
             <span>Pendências e Vencidos</span>
             <span class="nav-badge danger" id="navAlertBadge">0</span>
           </button>
-          <button class="nav-item" data-view="import">
+          <button class="nav-item" data-view="import" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             <span>Importar SharePoint</span>
           </button>
-          <button class="nav-item" data-view="settings">
+          <button class="nav-item" data-view="settings" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
             <span>Admin &amp; Backup</span>
           </button>
@@ -97,14 +101,16 @@
               <p class="subtitle">Acompanhamento corporativo de exames <strong>Periódicos (12 meses)</strong> e <strong>Semestrais (6 meses)</strong>.</p>
             </div>
             <div class="header-actions">
-              <button class="btn btn-secondary btn-sm" id="btnLoadSharePointSeed">Carregar Planilha SharePoint</button>
-              <button class="btn btn-ghost btn-sm" id="btnLoadDemoData">Exemplo</button>
-              <button class="btn btn-primary btn-sm" id="btnExportUrgent">Exportar CSV</button>
+              <button class="btn btn-primary btn-sm" id="btnDashNewEmployee" type="button">+ Novo Funcionário</button>
+              <button class="btn btn-secondary btn-sm" id="btnLoadSharePointSeed" type="button">Carregar Planilha SharePoint</button>
+              <button class="btn btn-ghost btn-sm" id="btnLoadDemoData" type="button">Exemplo</button>
+              <button class="btn btn-secondary btn-sm" id="btnExportUrgent" type="button">Exportar CSV</button>
             </div>
           </div>
+
           <!-- KPI Cards -->
           <div class="kpi-grid">
-            <button class="kpi-card danger" data-kpi-filter="vencido">
+            <button class="kpi-card danger" data-kpi-filter="vencido" type="button">
               <div class="kpi-top">
                 <span class="kpi-label">ASOs VENCIDOS</span>
                 <span class="kpi-icon">!</span>
@@ -112,7 +118,8 @@
               <div class="kpi-value" id="kpiVencidos">0</div>
               <div class="kpi-meta" id="kpiVencidosMeta">0 Periódico · 0 Semestral</div>
             </button>
-            <button class="kpi-card warning" data-kpi-filter="vencendo">
+
+            <button class="kpi-card warning" data-kpi-filter="vencendo" type="button">
               <div class="kpi-top">
                 <span class="kpi-label">VENCENDO EM BREVE</span>
                 <span class="kpi-icon">⏱</span>
@@ -120,7 +127,8 @@
               <div class="kpi-value" id="kpiVencendo">0</div>
               <div class="kpi-meta" id="kpiVencendoMeta">Próximos 30 dias</div>
             </button>
-            <button class="kpi-card pending" data-kpi-filter="pendente">
+
+            <button class="kpi-card pending" data-kpi-filter="pendente" type="button">
               <div class="kpi-top">
                 <span class="kpi-label">PENDENTES</span>
                 <span class="kpi-icon">⏳</span>
@@ -128,7 +136,8 @@
               <div class="kpi-value" id="kpiPendentes">0</div>
               <div class="kpi-meta" id="kpiPendentesMeta">Sem data ou aguardando exame</div>
             </button>
-            <button class="kpi-card success" data-kpi-filter="em_dia">
+
+            <button class="kpi-card success" data-kpi-filter="em_dia" type="button">
               <div class="kpi-top">
                 <span class="kpi-label">EM DIA</span>
                 <span class="kpi-icon">✓</span>
@@ -137,6 +146,7 @@
               <div class="kpi-meta" id="kpiEmDiaMeta">0% de conformidade</div>
             </button>
           </div>
+
           <!-- Two Column Dashboard Breakdown -->
           <div class="dashboard-grid">
             <div class="card">
@@ -145,10 +155,11 @@
                   <h2>Atenção Prioritária</h2>
                   <p class="card-subtitle">Funcionários com ASO vencido, vencendo ou pendente</p>
                 </div>
-                <button class="btn btn-secondary btn-sm" id="btnSeeAllAlerts">Ver todos →</button>
+                <button class="btn btn-secondary btn-sm" id="btnSeeAllAlerts" type="button">Ver todos →</button>
               </div>
               <div class="priority-list" id="priorityList"></div>
             </div>
+
             <div class="stack-col">
               <div class="card">
                 <div class="card-header">
@@ -159,6 +170,7 @@
                 </div>
                 <div id="periodicitySummary" class="periodicity-summary"></div>
               </div>
+
               <div class="card">
                 <div class="card-header">
                   <div>
@@ -177,28 +189,31 @@
           <div class="view-header">
             <div>
               <h1>Efetivo &amp; Controle de ASO</h1>
-              <p class="subtitle">Procure colaboradores, filtre por status/periodicidade e edite somente a ficha já existente.</p>
+              <p class="subtitle">Procure colaboradores, filtre por UO/cargo/periodicidade, cadastre novos ou edite a ficha existente.</p>
             </div>
             <div class="header-actions">
-              <button class="btn btn-primary btn-sm" id="btnExportFiltered">Exportar CSV</button>
+              <button class="btn btn-primary btn-sm" id="btnNewEmployee" type="button">+ Novo Funcionário</button>
+              <button class="btn btn-secondary btn-sm" id="btnExportFiltered" type="button">Exportar CSV</button>
             </div>
           </div>
+
           <!-- Filter Bar -->
           <div class="card filter-card">
             <div class="status-tabs" id="statusFilterTabs">
-              <button class="tab-chip active" data-status="all">Todos <span class="chip-count" id="countAll">0</span></button>
-              <button class="tab-chip danger" data-status="vencido">Vencidos <span class="chip-count" id="countVencido">0</span></button>
-              <button class="tab-chip warning" data-status="vencendo">Vencendo <span class="chip-count" id="countVencendo">0</span></button>
-              <button class="tab-chip pending" data-status="pendente">Pendentes <span class="chip-count" id="countPendente">0</span></button>
-              <button class="tab-chip success" data-status="em_dia">Em Dia <span class="chip-count" id="countEmDia">0</span></button>
+              <button class="tab-chip active" data-status="all" type="button">Todos <span class="chip-count" id="countAll">0</span></button>
+              <button class="tab-chip danger" data-status="vencido" type="button">Vencidos <span class="chip-count" id="countVencido">0</span></button>
+              <button class="tab-chip warning" data-status="vencendo" type="button">Vencendo <span class="chip-count" id="countVencendo">0</span></button>
+              <button class="tab-chip pending" data-status="pendente" type="button">Pendentes <span class="chip-count" id="countPendente">0</span></button>
+              <button class="tab-chip success" data-status="em_dia" type="button">Em Dia <span class="chip-count" id="countEmDia">0</span></button>
             </div>
+
             <div class="filter-controls">
               <div class="input-group">
                 <label for="tableSearchInput">Buscar funcionário</label>
-                <input type="search" id="tableSearchInput" placeholder="Nome, matrícula, CPF, UO, cargo..." />
+                <input type="search" id="tableSearchInput" placeholder="Nome, matrícula, CPF, UO ou cargo..." />
               </div>
               <div class="input-group">
-                <label for="filterPeriodicity">Periodicidade</label>
+                <label for="filterPeriodicity">Periodicidade do ASO</label>
                 <select id="filterPeriodicity">
                   <option value="all">Todas (Periódico e Semestral)</option>
                   <option value="periodico">Periódico (12 meses)</option>
@@ -222,6 +237,7 @@
               </div>
             </div>
           </div>
+
           <!-- Employees Table -->
           <div class="card table-card">
             <div class="table-responsive">
@@ -245,7 +261,7 @@
             <div class="empty-state hidden" id="employeesEmptyState">
               <div class="empty-icon">📋</div>
               <h3>Nenhum funcionário encontrado</h3>
-              <p>Importe uma planilha do SharePoint ou cadastre um funcionário para começar.</p>
+              <p>Importe uma planilha do SharePoint ou clique em <strong>+ Novo Funcionário</strong> para cadastrar.</p>
             </div>
           </div>
         </section>
@@ -258,10 +274,11 @@
               <p class="subtitle">Visão direta para cobrança, agendamento e regularização dos exames ocupacionais.</p>
             </div>
             <div class="header-actions">
-              <button class="btn btn-secondary btn-sm" id="btnPrintAlerts">Imprimir Relatório</button>
-              <button class="btn btn-primary btn-sm" id="btnExportAlertsOnly">Exportar Pendências (CSV)</button>
+              <button class="btn btn-secondary btn-sm" id="btnPrintAlerts" type="button">Imprimir Relatório</button>
+              <button class="btn btn-primary btn-sm" id="btnExportAlertsOnly" type="button">Exportar Pendências (CSV)</button>
             </div>
           </div>
+
           <div class="alerts-columns">
             <div class="card alert-col">
               <div class="alert-col-header danger">
@@ -270,6 +287,7 @@
               </div>
               <div class="alert-col-list" id="alertColVencidos"></div>
             </div>
+
             <div class="card alert-col">
               <div class="alert-col-header warning">
                 <h3>Vencendo em breve</h3>
@@ -277,6 +295,7 @@
               </div>
               <div class="alert-col-list" id="alertColVencendo"></div>
             </div>
+
             <div class="card alert-col">
               <div class="alert-col-header pending">
                 <h3>Pendentes</h3>
@@ -292,9 +311,10 @@
           <div class="view-header">
             <div>
               <h1>Importar Dados do SharePoint</h1>
-              <p class="subtitle">Suba sua planilha exportada do SharePoint (<code>.xlsx</code>, <code>.csv</code>) ou cole a tabela diretamente. O sistema organiza colunas confusas e <strong>bloqueia duplicação de funcionários já existentes</strong>.</p>
+              <p class="subtitle">Suba sua planilha exportada do SharePoint (<code>.xlsx</code>, <code>.csv</code>) ou cole a tabela diretamente. O sistema organiza as colunas de UO, Cargo e Periodicidade e <strong>bloqueia duplicação de funcionários já existentes</strong>.</p>
             </div>
           </div>
+
           <div class="card import-step" id="importStepUpload">
             <div class="dropzone" id="importDropzone">
               <input type="file" id="importFileInput" accept=".xlsx,.csv,.tsv,.txt,.xls" hidden />
@@ -303,7 +323,9 @@
               <p>Aceita arquivos <strong>Excel (.xlsx)</strong>, <strong>CSV (.csv)</strong> exportados do SharePoint ou texto tabulado.</p>
               <button type="button" class="btn btn-primary" id="btnSelectFile">Escolher Arquivo do SharePoint</button>
             </div>
+
             <div class="divider-text"><span>ou cole os dados copiados diretamente da lista do SharePoint / Excel</span></div>
+
             <div class="paste-box">
               <textarea id="importPasteTextarea" rows="5" placeholder="Cole aqui as células copiadas do SharePoint ou Excel (incluindo a linha de cabeçalho)..."></textarea>
               <div class="paste-actions">
@@ -324,18 +346,21 @@
                   <label for="sheetSelector">Aba do Excel:</label>
                   <select id="sheetSelector"></select>
                 </div>
-                <button class="btn btn-ghost btn-sm" id="btnResetImport">Trocar arquivo</button>
+                <button class="btn btn-ghost btn-sm" id="btnResetImport" type="button">Trocar arquivo</button>
               </div>
             </div>
+
             <div class="mapping-grid" id="mappingGrid"></div>
+
             <div class="preview-box">
               <h4>Amostra das primeiras linhas detectadas</h4>
               <div class="table-responsive">
                 <table class="data-table compact" id="importRawPreviewTable"></table>
               </div>
             </div>
+
             <div class="step-footer">
-              <button class="btn btn-primary" id="btnAnalyzeImport">Analisar Duplicidades e Validar Dados →</button>
+              <button class="btn btn-primary" id="btnAnalyzeImport" type="button">Analisar Duplicidades e Validar Dados →</button>
             </div>
           </div>
 
@@ -346,9 +371,11 @@
                 <h2>2. Validação e Proteção Contra Duplicidade</h2>
                 <p class="card-subtitle">Funcionários já existentes no sistema são detectados automaticamente e <strong>não podem ser incluídos como duplicados</strong>.</p>
               </div>
-              <button class="btn btn-ghost btn-sm" id="btnBackToMapping">← Ajustar colunas</button>
+              <button class="btn btn-ghost btn-sm" id="btnBackToMapping" type="button">← Ajustar colunas</button>
             </div>
+
             <div class="import-summary-pills" id="importSummaryPills"></div>
+
             <div class="import-policy-box">
               <div class="policy-info">
                 <strong>Comportamento para funcionários já cadastrados no sistema:</strong>
@@ -359,6 +386,7 @@
                 <option value="update_aso">Atualizar somente dados de ASO nos existentes (nunca criar duplicado)</option>
               </select>
             </div>
+
             <div class="table-responsive">
               <table class="data-table compact">
                 <thead>
@@ -368,6 +396,7 @@
                     <th>Nome</th>
                     <th>Matrícula / CPF</th>
                     <th>UO</th>
+                    <th>Cargo</th>
                     <th>Periodicidade</th>
                     <th>Último ASO</th>
                     <th>Ação</th>
@@ -376,9 +405,10 @@
                 <tbody id="importReviewBody"></tbody>
               </table>
             </div>
+
             <div class="step-footer">
-              <button class="btn btn-ghost" id="btnCancelImport">Cancelar</button>
-              <button class="btn btn-primary" id="btnConfirmImport">Confirmar Importação</button>
+              <button class="btn btn-ghost" id="btnCancelImport" type="button">Cancelar</button>
+              <button class="btn btn-primary" id="btnConfirmImport" type="button">Confirmar Importação</button>
             </div>
           </div>
         </section>
@@ -391,6 +421,7 @@
               <p class="subtitle">Configure prazos de alerta, nome da unidade, backup dos dados locais e histórico do SharePoint.</p>
             </div>
           </div>
+
           <div class="settings-grid">
             <div class="card">
               <h2>Sincronização entre aparelhos</h2>
@@ -405,6 +436,7 @@
               <p style="font-size:12px;color:#64748b;margin-top:10px;line-height:1.5" id="syncInfo">Ainda não sincronizou neste aparelho.</p>
               <p style="font-size:12px;color:#64748b;line-height:1.5">Em caso de edições simultâneas, vale a última alteração salva. Sem internet, o app continua funcionando e envia quando a conexão voltar.</p>
             </div>
+
             <div class="card">
               <h2>Parâmetros de ASO</h2>
               <form id="settingsForm" class="form-stack">
@@ -432,14 +464,15 @@
                 <button type="submit" class="btn btn-primary">Salvar Configurações</button>
               </form>
             </div>
+
             <div class="card">
               <h2>Backup e Restauração de Dados</h2>
               <p class="card-subtitle">Os dados ficam salvos localmente neste aplicativo no seu navegador/computador. Faça backups periódicos em JSON ou CSV.</p>
               <div class="backup-actions">
-                <button class="btn btn-secondary" id="btnExportJsonBackup">Baixar Backup Completo (.json)</button>
-                <button class="btn btn-secondary" id="btnImportJsonBackupTrigger">Restaurar Backup (.json)</button>
+                <button class="btn btn-secondary" id="btnExportJsonBackup" type="button">Baixar Backup Completo (.json)</button>
+                <button class="btn btn-secondary" id="btnImportJsonBackupTrigger" type="button">Restaurar Backup (.json)</button>
                 <input type="file" id="importJsonBackupInput" accept=".json" hidden />
-                <button class="btn btn-danger-outline" id="btnClearAllData">Limpar Todos os Dados</button>
+                <button class="btn btn-danger-outline" id="btnClearAllData" type="button">Limpar Todos os Dados</button>
               </div>
               <hr class="sep" />
               <h3>Últimas Importações do SharePoint</h3>
@@ -451,7 +484,7 @@
     </div>
   </div>
 
-  <!-- MODAL 1: NEW EMPLOYEE -->
+  <!-- MODAL 1: NEW EMPLOYEE (WITH STRICT ANTI-DUPLICATION GUARD) -->
   <div class="modal-backdrop hidden" id="newEmployeeModal" role="dialog" aria-modal="true" aria-labelledby="newEmpTitle">
     <div class="modal-card">
       <div class="modal-header">
@@ -459,8 +492,9 @@
           <h2 id="newEmpTitle">Novo Funcionário</h2>
           <p class="modal-subtitle">Cadastro permitido somente se o funcionário ainda não existir no sistema.</p>
         </div>
-        <button class="icon-btn" data-close-modal="newEmployeeModal" aria-label="Fechar">✕</button>
+        <button class="icon-btn" data-close-modal="newEmployeeModal" aria-label="Fechar" type="button">✕</button>
       </div>
+
       <!-- Duplicate Blocker Alert -->
       <div class="duplicate-blocker hidden" id="duplicateBlockerBanner">
         <div class="duplicate-blocker-icon">⛔</div>
@@ -472,6 +506,7 @@
           </button>
         </div>
       </div>
+
       <form id="newEmployeeForm" class="modal-body">
         <div class="form-grid">
           <div class="input-group span-2">
@@ -488,11 +523,11 @@
           </div>
           <div class="input-group">
             <label for="newSetor">UO (Unidade Operacional) \*</label>
-            <input type="text" id="newSetor" required placeholder="Ex.: GASP / BAVGRU / Operação" list="sectorsDatalist" />
+            <input type="text" id="newSetor" required placeholder="Ex.: OP GASP / BAVGRU" list="sectorsDatalist" />
           </div>
           <div class="input-group">
-            <label for="newCargo">Cargo / Função</label>
-            <input type="text" id="newCargo" placeholder="Ex.: Operador de Abastecimento" />
+            <label for="newCargo">Cargo / Função \*</label>
+            <input type="text" id="newCargo" required placeholder="Ex.: Operador de Abastecimento" />
           </div>
           <div class="input-group">
             <label for="newPeriodicidade">Periodicidade do ASO \*</label>
@@ -534,7 +569,7 @@
     </div>
   </div>
 
-  <!-- MODAL 2: EXISTING EMPLOYEE TABBED EDITOR -->
+  <!-- MODAL 2: EXISTING EMPLOYEE TABBED EDITOR ("EDITAR A ABA JÁ CRIADA") -->
   <div class="modal-backdrop hidden" id="editEmployeeModal" role="dialog" aria-modal="true" aria-labelledby="editEmpTitle">
     <div class="modal-card modal-lg">
       <div class="modal-header">
@@ -543,16 +578,18 @@
             <h2 id="editEmpTitle">Ficha do Funcionário</h2>
             <span class="badge" id="editEmpStatusBadge">Status</span>
           </div>
-          <p class="modal-subtitle" id="editEmpSubtitle">Matrícula · UO</p>
+          <p class="modal-subtitle" id="editEmpSubtitle">Matrícula · UO · Cargo</p>
         </div>
-        <button class="icon-btn" data-close-modal="editEmployeeModal" aria-label="Fechar">✕</button>
+        <button class="icon-btn" data-close-modal="editEmployeeModal" aria-label="Fechar" type="button">✕</button>
       </div>
+
       <!-- Tabs inside Existing Employee Record -->
       <div class="modal-tabs" role="tablist">
         <button type="button" class="modal-tab active" data-emp-tab="dados">Editar Ficha &amp; ASO Atual</button>
         <button type="button" class="modal-tab" data-emp-tab="renovar">Registrar Novo ASO (Renovação)</button>
         <button type="button" class="modal-tab" data-emp-tab="historico">Histórico de ASOs (<span id="editHistoryCount">0</span>)</button>
       </div>
+
       <!-- Tab 1: Edit Existing Record -->
       <form id="editEmployeeForm" class="modal-body emp-tab-panel active" data-panel="dados">
         <input type="hidden" id="editEmpId" />
@@ -576,10 +613,10 @@
           </div>
           <div class="input-group">
             <label for="editCargo">Cargo / Função</label>
-            <input type="text" id="editCargo" />
+            <input type="text" id="editCargo" placeholder="Informe o cargo do funcionário" />
           </div>
           <div class="input-group">
-            <label for="editPeriodicidade">Periodicidade \*</label>
+            <label for="editPeriodicidade">Periodicidade do ASO \*</label>
             <select id="editPeriodicidade" required>
               <option value="periodico">Periódico (12 meses)</option>
               <option value="semestral">Semestral (6 meses)</option>
@@ -618,9 +655,11 @@
             <textarea id="editObs" rows="2"></textarea>
           </div>
         </div>
+
         <!-- Documento ASO Anexado -->
         <div class="attachment-panel" id="editAttachmentPanel"></div>
         <input type="file" id="editAttachmentInput" accept=".pdf,.png,.jpg,.jpeg,.webp" hidden />
+
         <div class="modal-footer between">
           <button type="button" class="btn btn-danger-outline btn-sm" id="btnDeleteEmployee">Excluir Funcionário</button>
           <div class="footer-right">
@@ -637,7 +676,7 @@
         </div>
         <div class="form-grid">
           <div class="input-group">
-            <label for="renewTipo">Tipo de Exame / Periodicidade</label>
+            <label for="renewTipo">Periodicidade do Exame</label>
             <select id="renewTipo">
               <option value="periodico">Periódico (12 meses)</option>
               <option value="semestral">Semestral (6 meses)</option>
@@ -696,7 +735,7 @@
         <div class="header-actions">
           <button type="button" class="btn btn-secondary btn-sm" id="btnViewerOpenNewTab">Abrir em nova janela</button>
           <button type="button" class="btn btn-primary btn-sm" id="btnViewerDownload">Baixar Arquivo</button>
-          <button class="icon-btn" data-close-modal="attachmentViewerModal" aria-label="Fechar">✕</button>
+          <button class="icon-btn" data-close-modal="attachmentViewerModal" aria-label="Fechar" type="button">✕</button>
         </div>
       </div>
       <div class="modal-body">
