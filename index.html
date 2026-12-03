@@ -744,6 +744,308 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- ROBÔ ASSISTENTE DE IA — COPILOTO SSMA VIBRA                           -->
+  <!-- ===================================================================== -->
+  <style>
+    .ai-bot-wrapper {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9990;
+      font-family: inherit;
+    }
+    .ai-bot-fab {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #007934 0%, #005a26 100%);
+      color: #ffffff;
+      border: 3px solid #ffd100;
+      box-shadow: 0 8px 24px rgba(0, 121, 52, 0.38);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .ai-bot-fab:hover {
+      transform: scale(1.07);
+      box-shadow: 0 12px 28px rgba(0, 121, 52, 0.5);
+    }
+    .ai-bot-fab svg {
+      width: 32px;
+      height: 32px;
+    }
+    .ai-bot-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      background: #dc2626;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #fff;
+      animation: aiPulse 2s infinite;
+    }
+    .ai-bot-badge.hidden {
+      display: none;
+    }
+    @keyframes aiPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.15); }
+    }
+    .ai-bot-teaser {
+      position: absolute;
+      bottom: 76px;
+      right: 0;
+      width: 290px;
+      background: #ffffff;
+      color: #1e293b;
+      border-left: 4px solid #dc2626;
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
+      font-size: 13px;
+      line-height: 1.45;
+      cursor: pointer;
+    }
+    .ai-bot-teaser.hidden {
+      display: none;
+    }
+    .ai-bot-teaser-close {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      background: none;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .ai-bot-panel {
+      position: absolute;
+      bottom: 76px;
+      right: 0;
+      width: 360px;
+      max-width: calc(100vw - 32px);
+      height: 500px;
+      max-height: calc(100vh - 120px);
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.24);
+      border: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .ai-bot-panel.hidden {
+      display: none;
+    }
+    .ai-bot-header {
+      background: linear-gradient(135deg, #007934 0%, #005a26 100%);
+      color: #ffffff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ai-bot-header-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .ai-bot-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #ffd100;
+      color: #005a26;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 18px;
+    }
+    .ai-bot-title {
+      font-weight: 700;
+      font-size: 14px;
+      margin: 0;
+    }
+    .ai-bot-sub {
+      font-size: 11.5px;
+      opacity: 0.9;
+      margin: 0;
+    }
+    .ai-bot-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ai-bot-icon-btn {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .ai-bot-icon-btn:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+    .ai-bot-messages {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ai-msg {
+      max-width: 88%;
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      word-wrap: break-word;
+    }
+    .ai-msg.bot {
+      background: #ffffff;
+      color: #1e293b;
+      border: 1px solid #e2e8f0;
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+    .ai-msg.user {
+      background: #007934;
+      color: #ffffff;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+    .ai-msg-link {
+      display: inline-block;
+      margin-top: 6px;
+      color: #007934;
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 12.5px;
+    }
+    .ai-bot-chips {
+      padding: 8px 12px;
+      background: #f1f5f9;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      border-top: 1px solid #e2e8f0;
+    }
+    .ai-chip {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .ai-chip:hover {
+      border-color: #007934;
+      color: #007934;
+    }
+    .ai-bot-input-area {
+      display: flex;
+      padding: 10px;
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      gap: 8px;
+    }
+    .ai-bot-input {
+      flex: 1;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    .ai-bot-input:focus {
+      border-color: #007934;
+    }
+    .ai-bot-send {
+      background: #007934;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0 14px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+  </style>
+
+  <div class="ai-bot-wrapper" id="aiBotWrapper">
+    <div class="ai-bot-teaser hidden" id="aiBotTeaser">
+      <button type="button" class="ai-bot-teaser-close" id="aiBotTeaserClose" aria-label="Fechar aviso">✕</button>
+      <div id="aiBotTeaserText"></div>
+    </div>
+
+    <div class="ai-bot-panel hidden" id="aiBotPanel" role="dialog" aria-label="Assistente IA de ASO">
+      <div class="ai-bot-header">
+        <div class="ai-bot-header-info">
+          <div class="ai-bot-avatar">🤖</div>
+          <div>
+            <p class="ai-bot-title">Assistente IA · SSMA</p>
+            <p class="ai-bot-sub">Monitoramento de ASOs em Tempo Real</p>
+          </div>
+        </div>
+        <div class="ai-bot-header-actions">
+          <button type="button" class="ai-bot-icon-btn" id="aiBotSpeakBtn" title="Ouvir resumo em voz alta">🔊 Ouvir</button>
+          <button type="button" class="ai-bot-icon-btn" id="aiBotCloseBtn" title="Fechar">✕</button>
+        </div>
+      </div>
+
+      <div class="ai-bot-messages" id="aiBotMessages"></div>
+
+      <div class="ai-bot-chips">
+        <button type="button" class="ai-chip" data-ai-ask="resumo">📊 Resumo Geral</button>
+        <button type="button" class="ai-chip" data-ai-ask="vencidos">🔴 Vencidos</button>
+        <button type="button" class="ai-chip" data-ai-ask="vencendo">🟡 Vencendo</button>
+        <button type="button" class="ai-chip" data-ai-ask="pendentes">⏳ Pendentes</button>
+        <button type="button" class="ai-chip" data-ai-ask="uo">🏢 Críticos por UO</button>
+      </div>
+
+      <form class="ai-bot-input-area" id="aiBotForm">
+        <input type="text" class="ai-bot-input" id="aiBotInput" placeholder="Pergunte sobre ASOs ou digite um nome..." autocomplete="off" />
+        <button type="submit" class="ai-bot-send">Enviar</button>
+      </form>
+    </div>
+
+    <button type="button" class="ai-bot-fab" id="aiBotFab" title="Abrir Assistente IA de ASO">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="11" width="18" height="10" rx="2"/>
+        <circle cx="12" cy="5" r="2"/>
+        <path d="M12 7v4"/>
+        <line x1="8" y1="16" x2="8.01" y2="16"/>
+        <line x1="16" y1="16" x2="16.01" y2="16"/>
+      </svg>
+      <span class="ai-bot-badge hidden" id="aiBotBadge">0</span>
+    </button>
+  </div>
+
   <datalist id="sectorsDatalist"></datalist>
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
   <script src="xlsx-parser.js"></script>
