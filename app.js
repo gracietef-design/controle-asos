@@ -314,6 +314,10 @@
     return `${String(p.d).padStart(2, "0")}/${String(p.m).padStart(2, "0")}/${p.y}`;
   }
 
+  // =========================================================================
+  // AUXILIARY NORMALIZATION
+  // =========================================================================
+
   function normalizeText(str) {
     return String(str || "")
       .normalize("NFD")
@@ -1211,7 +1215,7 @@
     const monthsPt = {
       jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6,
       jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12,
-      feb: 2, apr: 4, may: 5, aug: 8, sep: 9, oct: 10, dec: 12
+      feb: 2, apr: 4, may: 5, aug: 8, sep: 9, out: 10, dec: 12
     };
     const textMatch = /^(\d{1,2})[\s\/\-]+([a-zA-Zç]{3,})[\s\/\-]+(\d{2,4})/.exec(normalizeText(str));
     if (textMatch) {
@@ -1708,7 +1712,7 @@
     }
     await saveState();
     renderAll();
-    showToast(`${added} funcionário(s) de exemplo carregado(s)!`, "success");
+    showToast(`${added} funcionário(s) de exemplo cadastrado(s)!`, "success");
   }
 
   // =========================================================================
