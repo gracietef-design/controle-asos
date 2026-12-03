@@ -1,4 +1,4 @@
-const CACHE_NAME = "controle-aso-v1";
+const CACHE_NAME = "controle-aso-v2";
 const ASSETS = [
   "./",
   "./index.html",
