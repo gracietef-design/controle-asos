@@ -16,7 +16,6 @@
     <header class="vibra-header">
       <div class="vibra-topbar">
         <div class="vibra-brand-group">
-          <!-- O botão quadrado "mobileMenuBtn" foi completamente removido daqui -->
           <div class="vibra-logo-mark" aria-hidden="true">V</div>
           <span class="vibra-wordmark">VIBRA</span>
           <span class="vibra-app-pill">APP</span>
@@ -65,6 +64,7 @@
         </div>
       </nav>
     </header>
+
     <!-- Main Content -->
     <div class="main-area">
       <!-- Compact Search Strip -->
@@ -76,7 +76,7 @@
               type="search"
               id="globalSearchInput"
               class="global-search-input"
-              placeholder="Procurar funcionário por nome, matrícula, CPF ou setor..."
+              placeholder="Procurar funcionário por nome, matrícula, CPF, UO ou cargo..."
               autocomplete="off"
             />
             <kbd class="search-kbd">Ctrl+K</kbd>
@@ -86,6 +86,7 @@
           </div>
         </div>
       </div>
+
       <!-- Views Container -->
       <main class="content-wrap">
         <!-- VIEW 1: DASHBOARD -->
@@ -161,8 +162,8 @@
               <div class="card">
                 <div class="card-header">
                   <div>
-                    <h2>Pendências por Setor</h2>
-                    <p class="card-subtitle">Setores com maior volume de atenção</p>
+                    <h2>Pendências por UO</h2>
+                    <p class="card-subtitle">UOs com maior volume de atenção</p>
                   </div>
                 </div>
                 <div id="sectorSummary" class="sector-summary"></div>
@@ -170,6 +171,7 @@
             </div>
           </div>
         </section>
+
         <!-- VIEW 2: EMPLOYEES & SEARCH -->
         <section class="view" id="view-employees">
           <div class="view-header">
@@ -193,7 +195,7 @@
             <div class="filter-controls">
               <div class="input-group">
                 <label for="tableSearchInput">Buscar funcionário</label>
-                <input type="search" id="tableSearchInput" placeholder="Nome, matrícula, CPF, cargo..." />
+                <input type="search" id="tableSearchInput" placeholder="Nome, matrícula, CPF, UO, cargo..." />
               </div>
               <div class="input-group">
                 <label for="filterPeriodicity">Periodicidade</label>
@@ -204,9 +206,9 @@
                 </select>
               </div>
               <div class="input-group">
-                <label for="filterSector">Setor / Área</label>
+                <label for="filterSector">UO (Unidade Operacional)</label>
                 <select id="filterSector">
-                  <option value="all">Todos os setores</option>
+                  <option value="all">Todas as UOs</option>
                 </select>
               </div>
               <div class="input-group">
@@ -215,7 +217,7 @@
                   <option value="urgency">Urgência (Vencidos primeiro)</option>
                   <option value="due_asc">Próximo vencimento (mais cedo)</option>
                   <option value="name_asc">Nome (A–Z)</option>
-                  <option value="sector_asc">Setor (A–Z)</option>
+                  <option value="sector_asc">UO (A–Z)</option>
                 </select>
               </div>
             </div>
@@ -227,7 +229,8 @@
                 <thead>
                   <tr>
                     <th>Funcionário</th>
-                    <th>Setor / Cargo</th>
+                    <th>UO</th>
+                    <th>Cargo</th>
                     <th>Periodicidade</th>
                     <th>Último ASO</th>
                     <th>Próximo Vencimento</th>
@@ -364,7 +367,7 @@
                     <th>Situação no Sistema</th>
                     <th>Nome</th>
                     <th>Matrícula / CPF</th>
-                    <th>Setor</th>
+                    <th>UO</th>
                     <th>Periodicidade</th>
                     <th>Último ASO</th>
                     <th>Ação</th>
@@ -406,8 +409,8 @@
               <h2>Parâmetros de ASO</h2>
               <form id="settingsForm" class="form-stack">
                 <div class="input-group">
-                  <label for="settingUnitName">Nome da Unidade</label>
-                  <input type="text" id="settingUnitName" placeholder="Ex.: SSMA BAVGRU / Unidade Industrial" />
+                  <label for="settingUnitName">Nome da Unidade / UO</label>
+                  <input type="text" id="settingUnitName" placeholder="Ex.: GASP / BAVGRU / Unidade Operacional" />
                 </div>
                 <div class="input-group">
                   <label for="settingWarningDays">Considerar "Vencendo" com quantos dias de antecedência?</label>
@@ -448,7 +451,7 @@
     </div>
   </div>
 
-  <!-- MODAL 1: NEW EMPLOYEE (WITH STRICT ANTI-DUPLICATION GUARD) -->
+  <!-- MODAL 1: NEW EMPLOYEE -->
   <div class="modal-backdrop hidden" id="newEmployeeModal" role="dialog" aria-modal="true" aria-labelledby="newEmpTitle">
     <div class="modal-card">
       <div class="modal-header">
@@ -484,12 +487,12 @@
             <input type="text" id="newCpf" placeholder="000.000.000-00" maxlength="14" />
           </div>
           <div class="input-group">
-            <label for="newSetor">Setor / Área \*</label>
-            <input type="text" id="newSetor" required placeholder="Ex.: Produção / Logística" list="sectorsDatalist" />
+            <label for="newSetor">UO (Unidade Operacional) \*</label>
+            <input type="text" id="newSetor" required placeholder="Ex.: GASP / BAVGRU / Operação" list="sectorsDatalist" />
           </div>
           <div class="input-group">
             <label for="newCargo">Cargo / Função</label>
-            <input type="text" id="newCargo" placeholder="Ex.: Operador de Máquinas" />
+            <input type="text" id="newCargo" placeholder="Ex.: Operador de Abastecimento" />
           </div>
           <div class="input-group">
             <label for="newPeriodicidade">Periodicidade do ASO \*</label>
@@ -531,7 +534,7 @@
     </div>
   </div>
 
-  <!-- MODAL 2: EXISTING EMPLOYEE TABBED EDITOR ("EDITAR A ABA JÁ CRIADA") -->
+  <!-- MODAL 2: EXISTING EMPLOYEE TABBED EDITOR -->
   <div class="modal-backdrop hidden" id="editEmployeeModal" role="dialog" aria-modal="true" aria-labelledby="editEmpTitle">
     <div class="modal-card modal-lg">
       <div class="modal-header">
@@ -540,7 +543,7 @@
             <h2 id="editEmpTitle">Ficha do Funcionário</h2>
             <span class="badge" id="editEmpStatusBadge">Status</span>
           </div>
-          <p class="modal-subtitle" id="editEmpSubtitle">Matrícula · Setor</p>
+          <p class="modal-subtitle" id="editEmpSubtitle">Matrícula · UO</p>
         </div>
         <button class="icon-btn" data-close-modal="editEmployeeModal" aria-label="Fechar">✕</button>
       </div>
@@ -568,7 +571,7 @@
             <input type="text" id="editCpf" maxlength="14" />
           </div>
           <div class="input-group">
-            <label for="editSetor">Setor / Área \*</label>
+            <label for="editSetor">UO (Unidade Operacional) \*</label>
             <input type="text" id="editSetor" required list="sectorsDatalist" />
           </div>
           <div class="input-group">
