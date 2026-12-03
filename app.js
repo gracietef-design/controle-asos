@@ -13,7 +13,8 @@
     settings: {
       unitName: "Unidade Operacional",
       warningDays: 30
-    }
+    },
+    removidos: {}
   };
 
   let state = structuredClone(DEFAULT_STATE);
@@ -225,6 +226,7 @@
   }
 
   async function saveState() {
+    marcarAlterados();
     try {
       localStorage.setItem(LS_KEY, JSON.stringify(state));
     } catch {
@@ -242,6 +244,7 @@
     } catch {
       // Fallback already persisted in localStorage
     }
+    agendarEnvioNuvem();
   }
 
   function normalizeLoadedState(raw) {
@@ -251,7 +254,8 @@
       settings: {
         unitName: raw?.settings?.unitName || "Unidade Operacional",
         warningDays: Number(raw?.settings?.warningDays) || 30
-      }
+      },
+      removidos: raw && typeof raw.removidos === "object" && raw.removidos ? raw.removidos : {}
     };
   }
 
@@ -544,7 +548,7 @@
     if (urgent.length === 0) {
       priorityEl.innerHTML =
         activeOnly.length === 0
-          ? `<div class="empty-state"><p>Nenhum funcionário cadastrado ainda. Clique em <strong>Subir SharePoint</strong> ou <strong>Novo Funcionário</strong>.</p></div>`
+          ? `<div class="empty-state"><p>Nenhum funcionário carregado ainda. Clique em <strong>Subir SharePoint</strong> para trazer a lista oficial.</p></div>`
           : `<div class="empty-state"><p>✅ Nenhum ASO vencido, vencendo ou pendente na unidade!</p></div>`;
     } else {
       priorityEl.innerHTML = urgent
@@ -1711,7 +1715,9 @@
     });
 
     // Topbar & Dashboard buttons
-    document.getElementById("btnNewEmployee").addEventListener("click", openNewEmployeeModal);
+    // Cadastro manual removido: colaborador novo só entra pela planilha oficial do SharePoint.
+    const elNovoFuncionario = document.getElementById("btnNewEmployee");
+    if (elNovoFuncionario) elNovoFuncionario.remove();
     document.getElementById("btnQuickImport").addEventListener("click", () => switchView("import"));
     document.getElementById("btnSeeAllAlerts").addEventListener("click", () => switchView("alerts"));
     document.getElementById("btnLoadSharePointSeed").addEventListener("click", () => loadSharePointSeed({ silent: false }));
@@ -2296,13 +2302,258 @@
     }
   }
 
+
+  // =========================================================================
+  // SINCRONIA ENTRE APARELHOS (Firebase Realtime Database — nó bavgru_aso)
+  // Grava apenas em bavgru_aso/, nunca em bavgru/ (dados do app de EPI).
+  // =========================================================================
+  const NUVEM_URL = "https://ssma-bavgru-default-rtdb.firebaseio.com/bavgru_aso";
+  const NUVEM_ON = true;
+  let estadoNuvem = { fase: "inicial", ultima: null };
+  let timerNuvem = null;
+  let nuvemPronta = false;
+  let puxandoNuvem = false;
+  let carimbarAtivo = true;
+  let enviados = new Map();   // chave -> digital que já está na nuvem
+  let snapshot = new Map();   // chave -> digital do último salvamento
+
+  function digitalEmp(emp) {
+    const copia = Object.assign({}, emp);
+    delete copia.atualizadoEm;
+    return JSON.stringify(copia);
+  }
+  function quandoEmp(emp) {
+    const t = Date.parse((emp && emp.atualizadoEm) || "");
+    return isNaN(t) ? 0 : t;
+  }
+  function chaveDoNome(nome) {
+    return String(normalizeText(nome || "")).trim().replace(/[^a-z0-9]+/g, "_").slice(0, 120);
+  }
+  function chavesLocais() {
+    const contagem = new Map();
+    const mapa = new Map();
+    state.employees.forEach((emp) => {
+      let base = chaveDoNome(emp.nome);
+      if (!base) base = "id_" + String(emp.id || "sem_nome").replace(/[^a-zA-Z0-9]+/g, "_");
+      const n = (contagem.get(base) || 0) + 1;
+      contagem.set(base, n);
+      const k = n === 1 ? "n_" + base : "n_" + base + "__" + n;
+      mapa.set(k, emp);
+    });
+    return mapa;
+  }
+  function marcarAlterados() {
+    if (!carimbarAtivo || !state || !Array.isArray(state.employees)) return;
+    const agora = new Date().toISOString();
+    const atuais = chavesLocais();
+    atuais.forEach((emp, k) => {
+      const d = digitalEmp(emp);
+      if (snapshot.get(k) !== d) {
+        emp.atualizadoEm = agora;
+        snapshot.set(k, d);
+      }
+    });
+    Array.from(snapshot.keys()).forEach((k) => {
+      if (!atuais.has(k)) snapshot.delete(k);
+    });
+  }
+  function prepararSnapshot() {
+    snapshot = new Map();
+    chavesLocais().forEach((emp, k) => snapshot.set(k, digitalEmp(emp)));
+  }
+  function pintarNuvem() {
+    const txt = document.getElementById("syncTxt");
+    const dot = document.getElementById("syncDot");
+    const pill = document.getElementById("syncPill");
+    const info = document.getElementById("syncInfo");
+    if (!txt || !dot || !pill) return;
+    const mapa = {
+      ok: ["Sincronizado", "#008542", "#E6F3EC", "#0B5D33"],
+      enviando: ["Sincronizando…", "#C99A00", "#FFF6DA", "#7A5B00"],
+      local: ["Só neste aparelho", "#8A968F", "#EEF0F2", "#5B636E"],
+      erro: ["Sem conexão com a nuvem", "#C62828", "#FDECEC", "#8E1B1B"],
+      inicial: ["Verificando…", "#8A968F", "#EEF0F2", "#5B636E"]
+    };
+    const m = mapa[estadoNuvem.fase] || mapa.inicial;
+    txt.textContent = m[0];
+    dot.style.background = m[1];
+    pill.style.background = m[2];
+    pill.style.color = m[3];
+    if (info) {
+      info.textContent = estadoNuvem.ultima
+        ? "Última sincronia: " + new Date(estadoNuvem.ultima).toLocaleString("pt-BR")
+        : "Ainda não sincronizou neste aparelho.";
+    }
+  }
+  function aplicarRemotoNuvem(dados) {
+    const remotos = dados && dados.funcionarios && typeof dados.funcionarios === "object" ? dados.funcionarios : {};
+    const removidosRemotos = dados && dados.removidos && typeof dados.removidos === "object" ? dados.removidos : {};
+    const removidos = Object.assign({}, removidosRemotos, state.removidos || {});
+    const atuais = chavesLocais();
+    const porNome = new Map();
+    const chaveDe = new Map();
+    atuais.forEach((emp, k) => { porNome.set(k, emp); chaveDe.set(emp, k); });
+    let mudou = false;
+
+    Object.keys(remotos).forEach((k) => {
+      const remoto = remotos[k];
+      if (!remoto || typeof remoto !== "object" || !remoto.nome) return;
+      const existente = porNome.get(k);
+      if (!existente) {
+        state.employees.push(remoto);
+        mudou = true;
+        return;
+      }
+      if (quandoEmp(remoto) > quandoEmp(existente)) {
+        Object.assign(existente, remoto);
+        mudou = true;
+      }
+    });
+
+    const antes = state.employees.length;
+    state.employees = state.employees.filter((emp) => {
+      const carimbo = removidos[chaveDe.get(emp)];
+      if (carimbo && (Date.parse(carimbo) || 0) >= quandoEmp(emp)) return false;
+      return true;
+    });
+    if (state.employees.length !== antes) mudou = true;
+
+    state.removidos = removidos;
+    if (mudou) persistirLocalSemNuvem();
+    return mudou;
+  }
+  async function persistirLocalSemNuvem() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch {}
+    try {
+      const db = await openDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        const req = tx.objectStore(STORE_NAME).put(state, "root");
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    } catch {}
+  }
+  async function carregarNuvem() {
+    if (!NUVEM_ON || puxandoNuvem) return false;
+    puxandoNuvem = true;
+    try {
+      const resp = await fetch(NUVEM_URL + ".json", { cache: "no-store" });
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const dados = await resp.json();
+      const remotos = dados && dados.funcionarios && typeof dados.funcionarios === "object" ? dados.funcionarios : {};
+      let mudou = false;
+      if (dados && typeof dados === "object") mudou = aplicarRemotoNuvem(dados);
+      snapshot = new Map();
+      enviados = new Map();
+      chavesLocais().forEach((emp, k) => {
+        const d = digitalEmp(emp);
+        snapshot.set(k, d);
+        const remoto = remotos[k];
+        if (remoto && digitalEmp(remoto) === d) enviados.set(k, d);
+      });
+      estadoNuvem.fase = "ok";
+      estadoNuvem.ultima = new Date().toISOString();
+      nuvemPronta = true;
+      pintarNuvem();
+      if (mudou) renderAll();
+      return true;
+    } catch (e) {
+      estadoNuvem.fase = navigator.onLine === false ? "local" : "erro";
+      nuvemPronta = true;
+      pintarNuvem();
+      return false;
+    } finally {
+      puxandoNuvem = false;
+    }
+  }
+  function agendarEnvioNuvem() {
+    if (!NUVEM_ON || !nuvemPronta) return;
+    clearTimeout(timerNuvem);
+    timerNuvem = setTimeout(() => { enviarNuvem(); }, 1200);
+  }
+  async function enviarNuvem() {
+    if (!NUVEM_ON || !nuvemPronta) return;
+    if (navigator.onLine === false) {
+      estadoNuvem.fase = "local";
+      pintarNuvem();
+      return;
+    }
+    const lote = {};
+    const atuais = chavesLocais();
+    atuais.forEach((emp, k) => {
+      const d = digitalEmp(emp);
+      if (enviados.get(k) !== d) lote[k] = emp;
+    });
+    const agora = new Date().toISOString();
+    const apagados = {};
+    Array.from(enviados.keys()).forEach((k) => {
+      if (!atuais.has(k)) {
+        state.removidos[k] = state.removidos[k] || agora;
+        apagados[k] = state.removidos[k];
+      }
+    });
+    if (!Object.keys(lote).length && !Object.keys(apagados).length) return;
+    estadoNuvem.fase = "enviando";
+    pintarNuvem();
+    try {
+      if (Object.keys(lote).length) {
+        const r1 = await fetch(NUVEM_URL + "/funcionarios.json", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(lote)
+        });
+        if (!r1.ok) throw new Error("HTTP " + r1.status);
+        Object.keys(lote).forEach((k) => enviados.set(k, digitalEmp(lote[k])));
+      }
+      if (Object.keys(apagados).length) {
+        const r2 = await fetch(NUVEM_URL + "/removidos.json", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(apagados)
+        });
+        if (!r2.ok) throw new Error("HTTP " + r2.status);
+        Object.keys(apagados).forEach((k) => enviados.delete(k));
+      }
+      estadoNuvem.fase = "ok";
+      estadoNuvem.ultima = new Date().toISOString();
+      pintarNuvem();
+    } catch (e) {
+      estadoNuvem.fase = "erro";
+      pintarNuvem();
+    }
+  }
+
   async function init() {
+    carimbarAtivo = false;
     await loadState();
     if (state.employees.length === 0) {
       await loadSharePointSeed({ silent: true });
     }
+    carimbarAtivo = true;
+    prepararSnapshot();
+    await carregarNuvem();
     bindEvents();
     renderAll();
+    setTimeout(() => enviarNuvem(), 600);
+    window.addEventListener("online", () => { carregarNuvem(); });
+    window.addEventListener("offline", () => { estadoNuvem.fase = "local"; pintarNuvem(); });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") carregarNuvem();
+    });
+    const btnSync = document.getElementById("btnSyncNow");
+    if (btnSync) {
+      btnSync.addEventListener("click", async () => {
+        showToast("Sincronizando com a nuvem…", "info");
+        await carregarNuvem();
+        await enviarNuvem();
+        showToast(
+          estadoNuvem.fase === "ok" ? "Sincronizado com a nuvem." : "Não foi possível sincronizar agora.",
+          estadoNuvem.fase === "ok" ? "success" : "error"
+        );
+      });
+    }
+    pintarNuvem();
 
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
       navigator.serviceWorker.register("sw.js").catch(() => {});
